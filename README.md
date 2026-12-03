@@ -5,11 +5,12 @@ Travel booking platform for thoughtfully planned journeys across India. The proj
 ## Current project status
 
 - **Frontend:** React, Vite, Tailwind CSS, React Router and Axios are configured. The homepage and package catalogue read live package data from the API. Customers can filter packages, see itinerary and inclusions/exclusions, while protected Admin screens manage packages.
+- **Bookings:** Signed-in customers can book a package with a travel date, traveller details, hotel preference and arrival/transfer requests. The API snapshots server-side package pricing, creates a unique reference, prevents duplicate submits with an idempotency key, supports customer booking history and Admin trip-status updates, and keeps payment status `UNPAID` until a future payment-verification flow is implemented.
 - **Authentication:** Customer registration and login use bcrypt password hashes and JWTs in HTTP-only cookies. The frontend includes sign-in, registration and role-protected account routes.
 - **Sample content:** The Ayodhya destination and three starter packages are inserted by the Prisma seed script. Future destination cards and homepage testimonials remain illustrative and are kept in `frontend/src/data/sampleHomeData.js`. Varanasi, Jaipur and Kerala are marked as coming soon.
 - **Ayodhya imagery:** The homepage hero, Ayodhya destination card, package cards and authentication panels use the supplied local images in `frontend/public/images`.
 - **Backend:** Express APIs include authentication, destination/package browsing and Admin-only package management. Health check: `GET /api/health` at `http://localhost:4000/api/health`.
-- **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. Migrations create users, destinations, packages and day-by-day itinerary records. Applying migrations and seed data requires a reachable MySQL server and local environment settings.
+- **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. Migrations create users, destinations, packages, day-by-day itineraries, bookings and traveller records. Applying migrations and seed data requires a reachable MySQL server and local environment settings.
 - **Authorization:** Public registration always creates a Customer. Admin and Staff roles must be assigned through trusted server-side provisioning; the public registration API rejects role fields. Backend authorization middleware reads the user's current role from MySQL.
 - **Not implemented yet:** Booking/payment flows and the remaining API/database models are planned follow-up work. No payment success is simulated.
 
@@ -73,6 +74,15 @@ Prisma Client generation does not require the database to be running. Migration 
 - `GET /api/admin/packages`, `POST /api/admin/packages`, `PUT /api/admin/packages/:id` and `DELETE /api/admin/packages/:id` are restricted to signed-in Admin users.
 
 Package create/update payloads include a destination ID, slug, title, summary, description, duration in days/nights, INR price per person, image URL or local path, included/excluded service arrays, publish status and one itinerary entry per day. Itinerary entries contain `dayNumber`, `title`, `description` and an `activities` array. Updates replace the package itinerary atomically.
+
+## Booking API
+
+- `POST /api/bookings` creates a confirmed booking for the authenticated Customer. Send an `Idempotency-Key` UUID header so retries return the original booking instead of duplicating it.
+- `GET /api/bookings` returns the signed-in customer's booking history.
+- `GET /api/bookings/:reference` returns a booking only to its owner.
+- `GET /api/admin/bookings` lets Admins review bookings; `PATCH /api/admin/bookings/:reference/status` moves trips through allowed booking-status transitions. It never changes payment status.
+
+The server validates that the travel date is a real, non-past calendar date in India, validates every traveller, and calculates the total from the current package price. The booking stores price and package-title snapshots. New bookings have payment status `UNPAID`; the create API does not accept a payment status. Hotel and transfer options are stored as requests and any add-on charges must be confirmed separately before payment.
 
 ## Run the apps
 

@@ -21,6 +21,7 @@ model User {
   phone        String?  @unique
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  bookings     Booking[]
 }
 
 model Destination {
@@ -52,6 +53,7 @@ model Package {
   excludedServices  Json
   isActive          Boolean            @default(true)
   itinerary         PackageItinerary[]
+  bookings          Booking[]
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
@@ -72,4 +74,75 @@ model PackageItinerary {
 
   @@unique([packageId, dayNumber])
   @@index([packageId, dayNumber])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum BookingPaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+}
+
+enum HotelPreference {
+  BUDGET
+  STANDARD
+  PREMIUM
+}
+
+enum ArrivalMode {
+  AIRPORT
+  RAILWAY_STATION
+}
+
+model Booking {
+  id                String               @id @default(cuid())
+  reference         String               @unique @db.VarChar(24)
+  idempotencyKey    String               @unique @db.VarChar(36)
+  userId            String
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  packageId         String
+  package           Package              @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  packageTitle      String
+  travelDate        DateTime             @db.Date
+  travellerCount    Int
+  hotelPreference   HotelPreference
+  hotelNotes        String?              @db.VarChar(500)
+  arrivalMode       ArrivalMode
+  arrivalLocation   String               @db.VarChar(180)
+  arrivalReference  String?              @db.VarChar(80)
+  arrivalAt         DateTime?
+  pickupRequested   Boolean              @default(false)
+  pickupDetails     String?              @db.VarChar(500)
+  dropoffRequested  Boolean              @default(false)
+  dropoffDetails    String?              @db.VarChar(500)
+  pricePerPerson    Decimal              @db.Decimal(10, 2)
+  totalAmount       Decimal              @db.Decimal(12, 2)
+  currency          String               @default("INR") @db.VarChar(3)
+  status            BookingStatus        @default(CONFIRMED)
+  paymentStatus     BookingPaymentStatus @default(UNPAID)
+  travellers        BookingTraveller[]
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+  @@index([travelDate, status])
+}
+
+model BookingTraveller {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fullName  String   @db.VarChar(120)
+  age       Int
+  createdAt DateTime @default(now())
+
+  @@index([bookingId])
 }
