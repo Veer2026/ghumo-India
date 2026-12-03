@@ -1,23 +1,33 @@
 {
-    "name":  "ghumo-india-backend",
-    "version":  "1.0.0",
-    "private":  true,
-    "type":  "module",
-    "scripts":  {
-                    "dev":  "nodemon src/server.js",
-                    "start":  "node src/server.js",
-                    "db:generate":  "prisma generate",
-                    "db:migrate":  "prisma migrate dev",
-                    "db:studio":  "prisma studio"
-                },
-    "dependencies":  {
-                         "@prisma/client":  "^6.2.1",
-                         "cors":  "^2.8.5",
-                         "dotenv":  "^16.4.7",
-                         "express":  "^4.21.2"
-                     },
-    "devDependencies":  {
-                            "nodemon":  "^3.1.9",
-                            "prisma":  "^6.2.1"
-                        }
+    "name": "ghumo-india-backend",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "node --watch src/server.js",
+        "start": "node src/server.js",
+        "test": "node --test",
+        "db:generate": "prisma generate",
+        "db:migrate": "prisma migrate dev",
+        "db:studio": "prisma studio"
+    },
+    "dependencies": {
+        "@prisma/adapter-mariadb": "^7.10.1",
+        "@prisma/client": "^7.10.1",
+        "bcryptjs": "^3.0.3",
+        "cookie-parser": "^1.4.7",
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.7",
+        "express": "^4.21.2",
+        "express-rate-limit": "^8.7.5",
+        "jsonwebtoken": "^9.0.3",
+        "mariadb": "^3.5.5",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "prisma": "^7.10.1"
+    },
+    "overrides": {
+        "effect": "3.22.1"
+    }
 }

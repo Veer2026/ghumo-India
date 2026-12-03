@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { faqs, sampleDestinations, samplePackages, sampleTestimonials } from '../data/sampleHomeData.js'
 
 const contactEmail = 'hello@ghumoindia.com'
@@ -41,13 +42,15 @@ function Header() {
       </a>
       <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">
         {navItems.map((item) => <a className="nav-link" href={item.href} key={item.label}>{item.label}</a>)}
+        <Link className="nav-link" to="/login">Sign in</Link>
       </nav>
-      <a href="#contact" className="hidden rounded-full bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-saffron focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron md:inline-flex">Talk to our team <Icon name="arrow" size={16} className="ml-2" /></a>
+      <Link to="/register" className="hidden rounded-full bg-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-saffron focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-saffron md:inline-flex">Create account <Icon name="arrow" size={16} className="ml-2" /></Link>
       <button className="rounded-lg p-2 text-navy hover:bg-canvas md:hidden" type="button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? 'close' : 'menu'} size={23} /></button>
     </div>
     {menuOpen && <nav id="mobile-navigation" aria-label="Mobile navigation" className="border-t border-navy/10 bg-white px-5 py-4 md:hidden">
       {navItems.map((item) => <a className="block rounded-lg px-3 py-3 font-medium text-navy hover:bg-canvas" href={item.href} key={item.label} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
-      <a className="mt-2 block rounded-lg bg-navy px-3 py-3 text-center font-semibold text-white" href="#contact" onClick={() => setMenuOpen(false)}>Talk to our team</a>
+      <Link className="block rounded-lg px-3 py-3 font-medium text-navy hover:bg-canvas" to="/login" onClick={() => setMenuOpen(false)}>Sign in</Link>
+      <Link className="mt-2 block rounded-lg bg-navy px-3 py-3 text-center font-semibold text-white" to="/register" onClick={() => setMenuOpen(false)}>Create account</Link>
     </nav>}
   </header>
 }
