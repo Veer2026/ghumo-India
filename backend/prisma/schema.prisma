@@ -22,3 +22,54 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
+
+model Destination {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  summary   String    @db.VarChar(500)
+  isActive  Boolean   @default(true)
+  packages  Package[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Package {
+  id                String             @id @default(cuid())
+  destinationId     String
+  destination       Destination        @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  slug              String             @unique
+  title             String
+  summary           String             @db.VarChar(500)
+  description       String             @db.Text
+  durationDays      Int
+  durationNights    Int
+  pricePerPerson    Decimal            @db.Decimal(10, 2)
+  currency          String             @default("INR") @db.VarChar(3)
+  imageUrl          String             @db.VarChar(2048)
+  imageAlt          String             @db.VarChar(255)
+  includedServices  Json
+  excludedServices  Json
+  isActive          Boolean            @default(true)
+  itinerary         PackageItinerary[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([destinationId, isActive])
+  @@index([pricePerPerson, durationDays])
+}
+
+model PackageItinerary {
+  id          String   @id @default(cuid())
+  packageId   String
+  package     Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  dayNumber   Int
+  title       String
+  description String   @db.Text
+  activities  Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([packageId, dayNumber])
+  @@index([packageId, dayNumber])
+}

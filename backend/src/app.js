@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser'
 import express from 'express'
 import { createAuthRouter } from './auth/routes.js'
 import { requireTrustedOrigin } from './auth/middleware.js'
+import { createPackageRouter } from './packages/routes.js'
 
 export function createApp({ prisma } = {}) {
   const app = express()
@@ -14,11 +15,12 @@ export function createApp({ prisma } = {}) {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type'],
   }))
-  app.use(express.json({ limit: '16kb' }))
+  app.use(express.json({ limit: '128kb' }))
   app.use(cookieParser())
   app.use(requireTrustedOrigin)
   app.get('/api/health', (_request, response) => response.json({ status: 'ok', service: 'ghumo-india-api' }))
   app.use('/api/auth', createAuthRouter())
+  app.use('/api', createPackageRouter())
   app.use((request, response) => response.status(404).json({ error: `Route not found: ${request.method} ${request.path}` }))
   app.use((error, _request, response, _next) => {
     if (error.type === 'entity.parse.failed') return response.status(400).json({ error: 'Request body must contain valid JSON.' })

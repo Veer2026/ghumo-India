@@ -1,47 +1,4 @@
-// Demonstration content for the homepage. Replace these exports with API data
-// when the destinations and packages endpoints are available.
-export const samplePackages = [
-  {
-    id: 'ayodhya-essentials',
-    title: 'Ayodhya Essentials',
-    duration: '2 nights · 3 days',
-    description: 'A gentle introduction to the sacred city, with time for darshan and the riverfront.',
-    price: 12999,
-    rating: '4.9',
-    reviews: 128,
-    badge: 'Most loved',
-    image: '/images/ayodhya-ram-mandir.png',
-    imageAlt: 'Illuminated Indian temple at dusk',
-    inclusions: ['Stay near the temple', 'Breakfast', 'Local transfers'],
-  },
-  {
-    id: 'ayodhya-sarju',
-    title: 'Sarju Sunrise Retreat',
-    duration: '3 nights · 4 days',
-    description: 'Slow mornings, a guided heritage walk and an unhurried evening by the Sarayu.',
-    price: 18499,
-    rating: '4.8',
-    reviews: 86,
-    badge: 'Slow travel',
-    image: '/images/sarayu-aarti-ghat.png',
-    imageAlt: 'Evening aarti on the Sarayu riverfront in Ayodhya',
-    inclusions: ['Boutique hotel', 'Breakfast & dinner', 'Guided city tour'],
-  },
-  {
-    id: 'ayodhya-family',
-    title: 'Ayodhya, Together',
-    duration: '3 nights · 4 days',
-    description: 'A comfortable family journey with thoughtful pacing and a dedicated trip host.',
-    price: 22999,
-    rating: '5.0',
-    reviews: 54,
-    badge: 'Family pick',
-    image: '/images/sarayu-aarti-close.png',
-    imageAlt: 'Devotees gathered for the evening aarti in Ayodhya',
-    inclusions: ['Premium stay', 'All meals', 'Private vehicle & host'],
-  },
-]
-
+// Illustrative future destination and testimonial content. Packages load from the API.
 export const sampleDestinations = [
   { name: 'Ayodhya Dham', detail: 'Faith, heritage & the Sarayu', image: '/images/ayodhya-ram-mandir.png', imageAlt: 'Ram Mandir illuminated at dusk in Ayodhya', live: true },
   { name: 'Varanasi', detail: 'Ancient lanes & Ganga aarti', image: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=85', imageAlt: 'Historic Indian architecture beside water', live: false },

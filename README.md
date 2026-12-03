@@ -4,14 +4,14 @@ Travel booking platform for thoughtfully planned journeys across India. The proj
 
 ## Current project status
 
-- **Frontend:** React, Vite, Tailwind CSS, React Router and Axios are configured. The responsive homepage includes Ayodhya trip search, sample packages, future destinations, service details, sample testimonials, FAQs and contact links.
+- **Frontend:** React, Vite, Tailwind CSS, React Router and Axios are configured. The homepage and package catalogue read live package data from the API. Customers can filter packages, see itinerary and inclusions/exclusions, while protected Admin screens manage packages.
 - **Authentication:** Customer registration and login use bcrypt password hashes and JWTs in HTTP-only cookies. The frontend includes sign-in, registration and role-protected account routes.
-- **Sample content:** Homepage package, destination and testimonial examples are kept in `frontend/src/data/sampleHomeData.js`. The Ayodhya packages are enquiry examples; prices and reviews are illustrative. Varanasi, Jaipur and Kerala are marked as coming soon. Replace sample content with API data when those endpoints are implemented.
+- **Sample content:** The Ayodhya destination and three starter packages are inserted by the Prisma seed script. Future destination cards and homepage testimonials remain illustrative and are kept in `frontend/src/data/sampleHomeData.js`. Varanasi, Jaipur and Kerala are marked as coming soon.
 - **Ayodhya imagery:** The homepage hero, Ayodhya destination card, package cards and authentication panels use the supplied local images in `frontend/public/images`.
-- **Backend:** Express API starter with `GET /api/health` at `http://localhost:4000/api/health`.
-- **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. The initial migration creates the `User` model with a unique email/mobile and customer/admin/staff role enum. Applying it requires a reachable MySQL server and local environment settings.
+- **Backend:** Express APIs include authentication, destination/package browsing and Admin-only package management. Health check: `GET /api/health` at `http://localhost:4000/api/health`.
+- **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. Migrations create users, destinations, packages and day-by-day itinerary records. Applying migrations and seed data requires a reachable MySQL server and local environment settings.
 - **Authorization:** Public registration always creates a Customer. Admin and Staff roles must be assigned through trusted server-side provisioning; the public registration API rejects role fields. Backend authorization middleware reads the user's current role from MySQL.
-- **Not implemented yet:** Booking/payment flows, administration tools, and the remaining API/database models are planned follow-up work. No payment success is simulated.
+- **Not implemented yet:** Booking/payment flows and the remaining API/database models are planned follow-up work. No payment success is simulated.
 
 ## Requirements
 
@@ -55,14 +55,24 @@ Public auth endpoints:
 
 Passwords must be at least 12 characters and no more than bcrypt's 72-byte input limit. The API validates Indian mobile numbers and stores them in normalized `+91` format. Role values are `CUSTOMER`, `ADMIN` and `STAFF`; the public API cannot assign Admin or Staff.
 
-From the repository root, generate Prisma Client and create/apply the initial migration:
+From the repository root, generate Prisma Client and apply all pending migrations:
 
 ```powershell
 npm.cmd run db:generate
 npm.cmd run db:migrate
+npm.cmd run db:seed
 ```
 
-Prisma Client generation does not require the database to be running. Migration does.
+Prisma Client generation does not require the database to be running. Migration and seeding do. Seeding is safe to rerun and updates the three starter Ayodhya packages by slug.
+
+## Travel package API
+
+- `GET /api/destinations` lists active destinations.
+- `GET /api/packages` lists published packages. Optional filters: `destination` (destination slug), `minPrice`, `maxPrice`, `minDuration` and `maxDuration` (days).
+- `GET /api/packages/:slug` returns package detail, ordered itinerary, included and excluded services, and per-person pricing.
+- `GET /api/admin/packages`, `POST /api/admin/packages`, `PUT /api/admin/packages/:id` and `DELETE /api/admin/packages/:id` are restricted to signed-in Admin users.
+
+Package create/update payloads include a destination ID, slug, title, summary, description, duration in days/nights, INR price per person, image URL or local path, included/excluded service arrays, publish status and one itinerary entry per day. Itinerary entries contain `dayNumber`, `title`, `description` and an `activities` array. Updates replace the package itinerary atomically.
 
 ## Run the apps
 

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { faqs, sampleDestinations, samplePackages, sampleTestimonials } from '../data/sampleHomeData.js'
+import { faqs, sampleDestinations, sampleTestimonials } from '../data/sampleHomeData.js'
+import packagesApi from '../lib/packagesApi.js'
 
 const contactEmail = 'hello@ghumoindia.com'
 
@@ -99,29 +100,39 @@ function SectionHeading({ eyebrow, title, description, centered = false }) {
 }
 
 function PackageCard({ item }) {
-  const subject = encodeURIComponent(`Ayodhya trip enquiry: ${item.title}`)
-  const body = encodeURIComponent(`Hello Ghumo India,\n\nI would like to know more about the ${item.title} package.\n\nPlease share availability and the next steps.\n\nThank you.`)
   return <article className="package-card">
-    <div className="package-image-wrap"><img src={item.image} alt={item.imageAlt} loading="lazy" /><span className="package-badge">{item.badge}</span><span className="package-duration"><Icon name="clock" size={14} /> {item.duration}</span></div>
+    <Link className="package-image-wrap" to={`/packages/${item.slug}`}><img src={item.imageUrl} alt={item.imageAlt} loading="lazy" /><span className="package-duration"><Icon name="clock" size={14} /> {item.durationNights} nights · {item.durationDays} days</span></Link>
     <div className="package-body">
-      <div className="flex items-start justify-between gap-3"><h3>{item.title}</h3><span className="rating"><Icon name="star" size={15} /> {item.rating} <small>({item.reviews})</small></span></div>
-      <p className="package-description">{item.description}</p>
-      <div className="package-inclusions">{item.inclusions.map((inclusion) => <span key={inclusion}><Icon name="check" size={14} /> {inclusion}</span>)}</div>
-      <div className="package-card-bottom"><p><small>Starting from</small><strong>₹{item.price.toLocaleString('en-IN')}</strong><small> / person</small></p><a className="package-link" href={`mailto:${contactEmail}?subject=${subject}&body=${body}`} aria-label={`Enquire about ${item.title}`}>Enquire <Icon name="arrow" size={16} /></a></div>
+      <div className="flex items-start justify-between gap-3"><h3><Link to={`/packages/${item.slug}`}>{item.title}</Link></h3><span className="package-card-destination">{item.destination.name}</span></div>
+      <p className="package-description">{item.summary}</p>
+      <div className="package-inclusions">{item.includedServices.slice(0, 3).map((inclusion) => <span key={inclusion}><Icon name="check" size={14} /> {inclusion}</span>)}</div>
+      <div className="package-card-bottom"><p><small>Starting from</small><strong>₹{Number(item.pricePerPerson).toLocaleString('en-IN')}</strong><small> / person</small></p><Link className="package-link" to={`/packages/${item.slug}`}>Details <Icon name="arrow" size={16} /></Link></div>
     </div>
   </article>
 }
 
 function PackagesSection({ search }) {
+  const [packages, setPackages] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    const params = search?.destination ? { destination: 'ayodhya-dham' } : {}
+    packagesApi.get('/packages', { params }).then(({ data }) => { if (active) setPackages(data.packages) }).catch(() => { if (active) setError('Our packages could not be loaded right now.') }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [search])
   return <section id="packages" className="section-pad bg-white">
     <div className="section-container">
       <div className="mb-9 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <SectionHeading eyebrow="A GOOD PLACE TO BEGIN" title={<>Journeys made for <em>Ayodhya.</em></>} description="Thoughtful stays, easy local travel and space to experience the city at your own pace." />
         <a href="#contact" className="section-text-link">Need a custom trip? Talk to us <Icon name="arrow" size={16} /></a>
       </div>
-      {search && <p className="search-result-note" role="status">Showing sample Ayodhya journeys for {new Date(`${search.date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} · {search.travellers} {search.travellers === 1 ? 'traveller' : 'travellers'}. Final availability and pricing will be confirmed by our team.</p>}
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{samplePackages.map((item) => <PackageCard item={item} key={item.id} />)}</div>
-      <p className="sample-note">Sample packages and prices for illustration. Availability and final pricing are confirmed when you enquire.</p>
+        {search && <p className="search-result-note" role="status">Here are Ayodhya journeys for planning with {search.travellers} {search.travellers === 1 ? 'traveller' : 'travellers'}. Select a package to review its itinerary and per-person price.</p>}
+        {error && <p className="package-alert" role="alert">{error}</p>}
+        {loading ? <p role="status" className="package-empty-state">Loading available journeys…</p> : packages.length > 0 ? <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{packages.map((item) => <PackageCard item={item} key={item.id} />)}</div> : !error && <p className="package-empty-state">No packages are currently available. Please check back soon.</p>}
+        <div className="mt-7 text-center"><Link className="section-text-link mx-auto" to="/packages">Browse all packages and filters <Icon name="arrow" size={16} /></Link></div>
+        <p className="sample-note">Prices shown are per person. Package details and availability are maintained by our travel team.</p>
     </div>
   </section>
 }

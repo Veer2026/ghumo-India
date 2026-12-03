@@ -90,7 +90,7 @@ export function AccountPage({ role }) {
   const [error, setError] = useState('')
   const roleContent = {
     CUSTOMER: { title: `Welcome, ${user.name}`, message: 'Your Ghumo India account is ready. Booking history will appear here after you book a trip.', action: 'Explore Ayodhya packages' },
-    ADMIN: { title: 'Admin access confirmed', message: 'You are signed in with an administrator account. Admin management tools will be added here.', action: 'Return to Ghumo India' },
+    ADMIN: { title: 'Admin access confirmed', message: 'Manage the travel packages available to Ghumo India customers.', action: 'Manage travel packages' },
     STAFF: { title: 'Staff access confirmed', message: 'You are signed in with a staff account. Assigned trip tools will be added here.', action: 'Return to Ghumo India' },
   }[role]
 
@@ -106,6 +106,6 @@ export function AccountPage({ role }) {
 
   return <main className="account-page">
     <header className="account-header"><AuthBrand /><button className="account-signout" type="button" onClick={signOut}>Sign out</button></header>
-    <section className="account-card"><span className="account-avatar" aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span><p className="auth-form-eyebrow">{role} ACCOUNT</p><h1>{roleContent.title}</h1><p>{roleContent.message}</p><dl><div><dt>Email</dt><dd>{user.email}</dd></div>{user.mobile && <div><dt>Mobile</dt><dd>{user.mobile}</dd></div>}</dl>{error && <p role="alert" className="auth-form-error">{error}</p>}<Link className="account-home-link" to={role === 'CUSTOMER' ? '/#packages' : '/'}>{roleContent.action} <span aria-hidden="true">→</span></Link></section>
+    <section className="account-card"><span className="account-avatar" aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span><p className="auth-form-eyebrow">{role} ACCOUNT</p><h1>{roleContent.title}</h1><p>{roleContent.message}</p><dl><div><dt>Email</dt><dd>{user.email}</dd></div>{user.mobile && <div><dt>Mobile</dt><dd>{user.mobile}</dd></div>}</dl>{error && <p role="alert" className="auth-form-error">{error}</p>}<Link className="account-home-link" to={role === 'CUSTOMER' ? '/#packages' : role === 'ADMIN' ? '/admin/packages' : '/'}>{roleContent.action} <span aria-hidden="true">→</span></Link></section>
   </main>
 }
