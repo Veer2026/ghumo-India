@@ -10,7 +10,7 @@ export const samplePackages = [
     rating: '4.9',
     reviews: 128,
     badge: 'Most loved',
-    image: 'https://images.unsplash.com/photo-1606293926075-69a00dbfde81?auto=format&fit=crop&w=1000&q=85',
+    image: '/images/ayodhya-ram-mandir.png',
     imageAlt: 'Illuminated Indian temple at dusk',
     inclusions: ['Stay near the temple', 'Breakfast', 'Local transfers'],
   },
@@ -23,8 +23,8 @@ export const samplePackages = [
     rating: '4.8',
     reviews: 86,
     badge: 'Slow travel',
-    image: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1000&q=85',
-    imageAlt: 'Historic Indian monument reflected in a pool',
+    image: '/images/sarayu-aarti-ghat.png',
+    imageAlt: 'Evening aarti on the Sarayu riverfront in Ayodhya',
     inclusions: ['Boutique hotel', 'Breakfast & dinner', 'Guided city tour'],
   },
   {
@@ -36,14 +36,14 @@ export const samplePackages = [
     rating: '5.0',
     reviews: 54,
     badge: 'Family pick',
-    image: 'https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=1000&q=85',
-    imageAlt: 'Ornate Indian architecture under a clear sky',
+    image: '/images/sarayu-aarti-close.png',
+    imageAlt: 'Devotees gathered for the evening aarti in Ayodhya',
     inclusions: ['Premium stay', 'All meals', 'Private vehicle & host'],
   },
 ]
 
 export const sampleDestinations = [
-  { name: 'Ayodhya Dham', detail: 'Faith, heritage & the Sarayu', image: 'https://images.unsplash.com/photo-1606293926075-69a00dbfde81?auto=format&fit=crop&w=900&q=85', imageAlt: 'Temple architecture in warm evening light', live: true },
+  { name: 'Ayodhya Dham', detail: 'Faith, heritage & the Sarayu', image: '/images/ayodhya-ram-mandir.png', imageAlt: 'Ram Mandir illuminated at dusk in Ayodhya', live: true },
   { name: 'Varanasi', detail: 'Ancient lanes & Ganga aarti', image: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=85', imageAlt: 'Historic Indian architecture beside water', live: false },
   { name: 'Jaipur', detail: 'Royal stories in the Pink City', image: 'https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=900&q=85', imageAlt: 'Pink sandstone palace in Jaipur', live: false },
   { name: 'Kerala', detail: 'Backwaters, green hills & slow days', image: 'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=900&q=85', imageAlt: 'Traditional houseboat on Kerala backwaters', live: false },

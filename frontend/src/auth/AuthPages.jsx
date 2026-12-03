@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { destinationFor } from './ProtectedRoute.jsx'
 import { useAuth } from './AuthContext.jsx'
 
-const authImage = 'https://images.unsplash.com/photo-1606293926075-69a00dbfde81?auto=format&fit=crop&w=1400&q=85'
+const authImage = '/images/ayodhya-ram-mandir.png'
 
 function AuthBrand() {
   return <Link to="/" className="auth-brand" aria-label="Ghumo India home"><span className="auth-brand-icon" aria-hidden="true">✦</span><span>ghumo<span>india</span>.</span></Link>
