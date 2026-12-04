@@ -37,8 +37,9 @@ export function authorizeRoles(...roles) {
 
 export function requireTrustedOrigin(request, response, next) {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return next()
+  if (request.originalUrl.split('?')[0] === '/api/payments/webhook') return next()
   const origin = request.get('origin')
   const trustedOrigin = process.env.FRONTEND_URL ?? 'http://localhost:5173'
-  if (origin && origin !== trustedOrigin) return response.status(403).json({ error: 'Request origin is not allowed.' })
+  if (!origin || origin !== trustedOrigin) return response.status(403).json({ error: 'Request origin is missing or not allowed.' })
   return next()
 }

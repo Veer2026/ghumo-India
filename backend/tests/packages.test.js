@@ -62,6 +62,10 @@ test('package data requires one unique itinerary day per travel day and secure i
 test('public package and destination APIs return data and apply filters', async (t) => {
   const prisma = createPackagePrisma()
   const baseUrl = await startApp(createApp({ prisma }), t)
+  const health = await fetch(`${baseUrl}/api/health`)
+  assert.equal(health.status, 200)
+  assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
+  assert.equal(health.headers.get('x-frame-options'), 'DENY')
   const destinations = await fetch(`${baseUrl}/api/destinations`)
   assert.equal(destinations.status, 200)
   assert.equal((await destinations.json()).destinations[0].slug, 'ayodhya-dham')
@@ -73,6 +77,10 @@ test('public package and destination APIs return data and apply filters', async 
 
   const invalid = await fetch(`${baseUrl}/api/packages?minPrice=20000&maxPrice=10000`)
   assert.equal(invalid.status, 400)
+  const injection = new URLSearchParams({ destination: "' OR 1=1 --" })
+  const injectionResponse = await fetch(`${baseUrl}/api/packages?${injection}`)
+  assert.equal(injectionResponse.status, 200)
+  assert.equal(prisma.package.lastArgs.where.destination.is.slug, "' OR 1=1 --")
   const detail = await fetch(`${baseUrl}/api/packages/ayodhya-essentials`)
   assert.equal(detail.status, 200)
   assert.equal((await detail.json()).package.itinerary[0].dayNumber, 1)

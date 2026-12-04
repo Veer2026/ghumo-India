@@ -9,6 +9,7 @@ const adapter = new PrismaMariaDb({
   user: decodeURIComponent(connection.username),
   password: decodeURIComponent(connection.password),
   database: decodeURIComponent(connection.pathname.slice(1)),
+  ...(process.env.DATABASE_SSL === 'true' ? { ssl: true } : {}),
   connectionLimit: 3,
 })
 const prisma = new PrismaClient({ adapter })

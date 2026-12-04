@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { faqs, sampleDestinations, sampleTestimonials } from '../data/sampleHomeData.js'
 import packagesApi from '../lib/packagesApi.js'
+import { tripSearchParams } from '../lib/tripSearch.js'
 
 const contactEmail = 'hello@ghumoindia.com'
 
@@ -111,22 +112,22 @@ function PackageCard({ item }) {
   </article>
 }
 
-function PackagesSection({ search }) {
+function PackagesSection() {
   const [packages, setPackages] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
     setLoading(true)
-    const params = search?.destination ? { destination: 'ayodhya-dham' } : {}
+    const params = {}
     packagesApi.get('/packages', { params }).then(({ data }) => { if (active) setPackages(data.packages) }).catch(() => { if (active) setError('Our packages could not be loaded right now.') }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [search])
+  }, [])
   return <section id="packages" className="section-pad bg-white">
     <div className="section-container">
       <div className="mb-9 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <SectionHeading eyebrow="A GOOD PLACE TO BEGIN" title={<>Journeys made for <em>Ayodhya.</em></>} description="Thoughtful stays, easy local travel and space to experience the city at your own pace." />
-        <a href="#contact" className="section-text-link">Need a custom trip? Talk to us <Icon name="arrow" size={16} /></a>
+        <Link to="/contact" className="section-text-link">Need a custom trip? Talk to us <Icon name="arrow" size={16} /></Link>
       </div>
         {search && <p className="search-result-note" role="status">Here are Ayodhya journeys for planning with {search.travellers} {search.travellers === 1 ? 'traveller' : 'travellers'}. Select a package to review its itinerary and per-person price.</p>}
         {error && <p className="package-alert" role="alert">{error}</p>}
@@ -174,7 +175,7 @@ function HowItWorksSection() {
   return <section id="how-it-works" className="section-pad bg-canvas">
     <div className="section-container"><SectionHeading eyebrow="EASY AS IT SHOULD BE" title={<>From first hello to <em>happy memories.</em></>} description="A little help at each step, with the important details made clear." centered />
       <div className="steps-grid">{steps.map((step, index) => <article className="step-card" key={step.number}><span className="step-number">{step.number}</span>{index < steps.length - 1 && <span className="step-connector" aria-hidden="true" />}<h3>{step.title}</h3><p>{step.text}</p></article>)}</div>
-      <div className="steps-cta"><a href="#contact" className="button-primary">Start planning with us <Icon name="arrow" size={17} /></a></div>
+      <div className="steps-cta"><Link to="/contact" className="button-primary">Start planning with us <Icon name="arrow" size={17} /></Link></div>
     </div>
   </section>
 }
@@ -190,7 +191,7 @@ function TestimonialsSection() {
 
 function FAQSection() {
   return <section id="faqs" className="section-pad bg-canvas"><div className="section-container faq-layout">
-    <div><SectionHeading eyebrow="GOOD TO KNOW" title={<>A few things you <em>might be wondering.</em></>} description="Still have a question? Our team is happy to help you plan." /><a className="section-text-link mt-6" href={`mailto:${contactEmail}?subject=${encodeURIComponent('Question about an Ayodhya trip')}`}>Ask us anything <Icon name="arrow" size={16} /></a></div>
+    <div><SectionHeading eyebrow="GOOD TO KNOW" title={<>A few things you <em>might be wondering.</em></>} description="Still have a question? Our team is happy to help you plan." /><Link className="section-text-link mt-6" to="/contact">Ask us anything <Icon name="arrow" size={16} /></Link></div>
     <div className="faq-list">{faqs.map((item, index) => <details className="faq-item" key={item.question} open={index === 0}><summary>{item.question}<span className="faq-toggle" aria-hidden="true" /></summary><p>{item.answer}</p></details>)}</div>
   </div></section>
 }
@@ -198,7 +199,7 @@ function FAQSection() {
 function Footer() {
   return <footer id="contact" className="site-footer">
     <div className="section-container">
-      <div className="footer-cta"><div><p className="eyebrow eyebrow-light">YOUR AYODHYA STORY STARTS HERE</p><h2>Let’s plan a journey <em>you’ll remember.</em></h2><p>Tell us what you have in mind. We’ll help with the next step.</p></div><a href={`mailto:${contactEmail}?subject=${encodeURIComponent('Plan my Ayodhya journey')}`} className="footer-cta-button">Talk to our travel team <Icon name="arrow" size={18} /></a></div>
+      <div className="footer-cta"><div><p className="eyebrow eyebrow-light">YOUR AYODHYA STORY STARTS HERE</p><h2>Let’s plan a journey <em>you’ll remember.</em></h2><p>Tell us what you have in mind. We’ll help with the next step.</p></div><Link to="/contact" className="footer-cta-button">Talk to our travel team <Icon name="arrow" size={18} /></Link></div>
       <div className="footer-main"><div className="footer-brand"><a href="#home" className="footer-logo"><span className="brand-mark brand-mark-light"><Icon name="compass" size={21} /></span> ghumo<span>india.</span></a><p>Closer to the places that move you.<br />Thoughtful journeys across India.</p></div>
         <div className="footer-column"><h3>Explore</h3><a href="#packages">Ayodhya packages</a><a href="#destinations">Destinations</a><a href="#how-it-works">How it works</a></div>
         <div className="footer-column"><h3>Get in touch</h3><a href={`mailto:${contactEmail}`}><Icon name="mail" size={16} /> {contactEmail}</a><a href="#faqs">Travel questions</a><a href="#about">Our approach</a></div>
@@ -210,17 +211,16 @@ function Footer() {
 }
 
 export default function HomePage() {
-  const [search, setSearch] = useState(null)
+  const navigate = useNavigate()
   function handleSearch(criteria) {
-    setSearch(criteria)
-    window.setTimeout(() => document.getElementById('packages')?.scrollIntoView({ behavior: 'smooth' }), 0)
+    navigate(`/packages?${tripSearchParams(criteria).toString()}`)
   }
   return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <Header />
     <main id="main-content">
       <Hero onSearch={handleSearch} />
-      <PackagesSection search={search} />
+      <PackagesSection />
       <DestinationsSection />
       <WhyUsSection />
       <HowItWorksSection />

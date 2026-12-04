@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import packagesApi from '../lib/packagesApi.js'
 import { useAuth } from '../auth/AuthContext.jsx'
@@ -35,10 +35,11 @@ export default function AdminDashboard() {
   const [editor, setEditor] = useState(null)
   const [saving, setSaving] = useState(false)
   const [page, setPage] = useState(1)
+  const requestSequence = useRef(0)
 
   const loadOverview = useCallback(async () => {
     const { data } = await packagesApi.get('/admin/overview')
-    setOverview(data.overview)
+    return data.overview
   }, [])
 
   const loadRows = useCallback(async () => {
@@ -46,22 +47,29 @@ export default function AdminDashboard() {
     const endpoint = section === 'bookings' ? '/admin/bookings' : `/admin/${section}`
     const params = { page, pageSize: 10, search, ...(statusFilter ? { status: statusFilter } : {}) }
     const { data } = await packagesApi.get(endpoint, { params })
-    const key = section
-    setRows(data[key] || data.bookings || [])
-    setPagination(data.pagination || emptyPage)
+    return data
   }, [section, page, search, statusFilter])
 
   const refresh = useCallback(async () => {
+    const sequence = ++requestSequence.current
     setLoading(true); setError('')
     try {
-      if (section === 'overview') await loadOverview()
-      else await loadRows()
+      if (section === 'overview') {
+        const result = await loadOverview()
+        if (sequence === requestSequence.current) setOverview(result)
+      } else {
+        const data = await loadRows()
+        if (sequence === requestSequence.current) {
+          setRows(data[section] || data.bookings || [])
+          setPagination(data.pagination || emptyPage)
+        }
+      }
       if (section === 'hotels' || section === 'overview') {
         const { data } = await packagesApi.get('/destinations')
-        setDestinations(data.destinations)
+        if (sequence === requestSequence.current) setDestinations(data.destinations)
       }
-    } catch (requestError) { setError(requestError.response?.data?.error || 'Admin data could not be loaded. Please retry.') }
-    finally { setLoading(false) }
+    } catch (requestError) { if (sequence === requestSequence.current) setError(requestError.response?.data?.error || 'Admin data could not be loaded. Please retry.') }
+    finally { if (sequence === requestSequence.current) setLoading(false) }
   }, [section, loadOverview, loadRows])
 
   useEffect(() => { refresh() }, [refresh])
@@ -117,7 +125,7 @@ export default function AdminDashboard() {
   const canCreate = ['destinations', 'hotels', 'vehicles', 'staff'].includes(section)
   const editable = ['destinations', 'hotels', 'vehicles', 'staff'].includes(section)
   return <div className="admin-shell">
-    <aside className="admin-sidebar"><Link to="/" className="admin-logo"><span>✦</span> ghumo<span>india</span></Link><p className="admin-sidebar-label">WORKSPACE</p><nav aria-label="Admin dashboard">{nav.map(([key, label, icon]) => key === 'packages' ? <Link key={key} className="admin-nav-link" to="/admin/packages"><span aria-hidden="true">{icon}</span>{label}</Link> : <button key={key} className={section === key ? 'active' : ''} onClick={() => setSection(key)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav><div className="admin-sidebar-bottom"><div className="admin-user-chip"><span>{user?.name?.[0]?.toUpperCase()}</span><div><strong>{user?.name}</strong><small>Administrator</small></div></div><button onClick={async () => { await logout(); window.location.assign('/') }}>Sign out</button></div></aside>
+    <aside className="admin-sidebar"><Link to="/" className="admin-logo"><span>✦</span> ghumo<span>india</span></Link><p className="admin-sidebar-label">WORKSPACE</p><nav aria-label="Admin dashboard">{nav.map(([key, label, icon]) => key === 'packages' ? <Link key={key} className="admin-nav-link" to="/admin/packages"><span aria-hidden="true">{icon}</span>{label}</Link> : <button key={key} className={section === key ? 'active' : ''} onClick={() => setSection(key)}><span aria-hidden="true">{icon}</span>{label}</button>)}</nav><div className="admin-sidebar-bottom"><div className="admin-user-chip"><span>{user?.name?.[0]?.toUpperCase()}</span><div><strong>{user?.name}</strong><small>Administrator</small></div></div><button onClick={async () => { try { await logout(); window.location.assign('/') } catch { setError('Could not sign you out. Please retry.') } }}>Sign out</button></div></aside>
     <main className="admin-main"><header className="admin-topbar"><div className="admin-mobile-brand"><Link to="/">✦ ghumo india</Link></div><div><p>GHUMO INDIA / ADMIN</p><h1>{title}</h1></div><span className="admin-topbar-date">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span></header>
       <section className="admin-content">
         {error && <div className="admin-alert" role="alert">{error}<button onClick={refresh}>Retry</button></div>}{notice && <div className="admin-success" role="status">{notice}</div>}

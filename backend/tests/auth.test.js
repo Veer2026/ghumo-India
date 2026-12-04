@@ -111,6 +111,11 @@ test('login uses a generic credential error and issues an HttpOnly session cooki
   assert.match(response.headers.get('set-cookie'), new RegExp(`^${SESSION_COOKIE}=`))
   assert.match(response.headers.get('set-cookie'), /HttpOnly/i)
   assert.equal('token' in await response.json(), false)
+
+  prisma.users[0].isActive = false
+  const disabled = await fetch(`${baseUrl}/api/auth/login`, requestOptions({ email: 'asha@example.com', password: 'a-secure-passphrase-48' }))
+  assert.equal(disabled.status, 401)
+  assert.equal(disabled.headers.get('set-cookie'), null)
 })
 
 test('protected profile route requires a valid cookie and returns only safe user fields', async (t) => {
@@ -134,6 +139,8 @@ test('trusted-origin check rejects cross-site state changes', async (t) => {
     name: 'Asha Sharma', email: 'asha@example.com', mobile: '9876543210', password: 'a-secure-passphrase-48',
   }, { origin: 'https://attacker.example' }))
   assert.equal(response.status, 403)
+  const missingOrigin = await fetch(`${baseUrl}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Asha Sharma', email: 'asha@example.com', mobile: '9876543210', password: 'a-secure-passphrase-48' }) })
+  assert.equal(missingOrigin.status, 403)
 })
 
 test('role middleware checks the current database role, not a role supplied by the client', async (t) => {
@@ -162,11 +169,13 @@ test('production auth configuration rejects the example secret and marks cookies
     frontendUrl: process.env.FRONTEND_URL,
     jwtSecret: process.env.JWT_SECRET,
     nodeEnv: process.env.NODE_ENV,
+    databaseSsl: process.env.DATABASE_SSL,
   }
   process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/ghumo_india'
   process.env.FRONTEND_URL = 'https://travel.example'
   process.env.JWT_SECRET = randomBytes(48).toString('hex')
   process.env.NODE_ENV = 'production'
+  delete process.env.DATABASE_SSL
 
   assert.doesNotThrow(assertAuthConfiguration)
   assert.equal(sessionCookieOptions().httpOnly, true)
@@ -174,12 +183,18 @@ test('production auth configuration rejects the example secret and marks cookies
 
   process.env.JWT_SECRET = 'replace-with-a-known-example-secret-that-is-long-enough'
   assert.throws(assertAuthConfiguration, /Replace the example JWT_SECRET/)
+  process.env.JWT_SECRET = randomBytes(48).toString('hex')
+  process.env.DATABASE_URL = 'mysql://test:test@db.example.com:3306/ghumo_india'
+  assert.throws(assertAuthConfiguration, /DATABASE_SSL=true/)
+  process.env.DATABASE_SSL = 'true'
+  assert.doesNotThrow(assertAuthConfiguration)
 
   for (const [key, value] of Object.entries({
     DATABASE_URL: original.databaseUrl,
     FRONTEND_URL: original.frontendUrl,
     JWT_SECRET: original.jwtSecret,
     NODE_ENV: original.nodeEnv,
+    DATABASE_SSL: original.databaseSsl,
   })) {
     if (value === undefined) delete process.env[key]
     else process.env[key] = value

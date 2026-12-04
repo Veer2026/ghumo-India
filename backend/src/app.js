@@ -14,6 +14,19 @@ export function createApp({ prisma, razorpay } = {}) {
   app.locals.prisma = prisma
   app.locals.razorpay = razorpay ?? createRazorpayClient()
   app.disable('x-powered-by')
+  if (process.env.TRUST_PROXY_HOPS) {
+    const proxyHops = Number(process.env.TRUST_PROXY_HOPS)
+    if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 5) throw new Error('TRUST_PROXY_HOPS must be an integer between 0 and 5.')
+    app.set('trust proxy', proxyHops)
+  }
+  app.use((_request, response, next) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('X-Frame-Options', 'DENY')
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    if (process.env.NODE_ENV === 'production') response.setHeader('Strict-Transport-Security', 'max-age=31536000')
+    next()
+  })
   app.use(cors({
     origin: process.env.FRONTEND_URL ?? 'http://localhost:5173',
     credentials: true,

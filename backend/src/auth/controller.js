@@ -60,7 +60,7 @@ export async function login(request, response, next) {
     const user = await request.app.locals.prisma.user.findUnique({ where: { email: parsed.data.email } })
     const hashToCompare = user?.passwordHash ?? await dummyPasswordHash
     const passwordMatches = await bcrypt.compare(parsed.data.password, hashToCompare)
-    if (!user || !passwordMatches) return response.status(401).json({ error: 'Email or password is incorrect.' })
+    if (!user || !passwordMatches || user.isActive === false) return response.status(401).json({ error: 'Email or password is incorrect.' })
 
     setSession(response, user.id)
     return response.json({ user: serializeUser(user) })

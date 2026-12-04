@@ -7,11 +7,13 @@ import { AdminPackagesPage, PackageDetailPage, PackagesPage } from './packages/P
 import { AdminBookingsPage, BookingPage, CustomerBookingsPage } from './bookings/BookingPages.jsx'
 import PaymentPage from './payments/PaymentPage.jsx'
 import AdminDashboard from './admin/AdminDashboard.jsx'
+import ContactPage from './components/ContactPage.jsx'
 
 export default function App() {
   return <AuthProvider>
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/contact" element={<ContactPage />} />
       <Route path="/packages" element={<PackagesPage />} />
       <Route path="/packages/:slug" element={<PackageDetailPage />} />
       <Route path="/book/:packageSlug" element={<ProtectedRoute allowedRoles={['CUSTOMER']}><BookingPage /></ProtectedRoute>} />

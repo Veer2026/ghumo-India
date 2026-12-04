@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import packagesApi from '../lib/packagesApi.js'
+import { bookingPrefill } from '../lib/tripSearch.js'
 
 const steps = ['Trip details', 'Travellers', 'Stay & arrival', 'Review']
 
@@ -26,14 +27,16 @@ function BookingError({ children }) {
 export function BookingPage() {
   const { packageSlug } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const { travelDate: requestedDate, travellerCount: requestedTravellerCount } = bookingPrefill(searchParams)
   const [packageItem, setPackageItem] = useState(null)
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(0)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [travelDate, setTravelDate] = useState('')
-  const [travellerCount, setTravellerCount] = useState(1)
-  const [travellers, setTravellers] = useState([{ fullName: '', age: '' }])
+  const [travelDate, setTravelDate] = useState(requestedDate)
+  const [travellerCount, setTravellerCount] = useState(requestedTravellerCount)
+  const [travellers, setTravellers] = useState(() => Array.from({ length: requestedTravellerCount }, () => ({ fullName: '', age: '' })))
   const [hotelPreference, setHotelPreference] = useState('STANDARD')
   const [hotelNotes, setHotelNotes] = useState('')
   const [arrivalMode, setArrivalMode] = useState('RAILWAY_STATION')

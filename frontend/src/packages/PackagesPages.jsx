@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import packagesApi from '../lib/packagesApi.js'
+import { bookingPrefill, packageApiFilters } from '../lib/tripSearch.js'
 
 function formatPrice(value) {
   return `₹${Number(value).toLocaleString('en-IN')}`
@@ -10,15 +11,15 @@ function ErrorMessage({ children }) {
   return <p role="alert" className="package-alert">{children}</p>
 }
 
-function PackageCard({ item }) {
+function PackageCard({ item, query = '' }) {
   return <article className="package-card">
-    <Link to={`/packages/${item.slug}`} className="package-image-wrap"><img src={item.imageUrl} alt={item.imageAlt} loading="lazy" /><span className="package-duration">{item.durationNights} nights · {item.durationDays} days</span></Link>
+    <Link to={`/packages/${item.slug}${query}`} className="package-image-wrap"><img src={item.imageUrl} alt={item.imageAlt} loading="lazy" /><span className="package-duration">{item.durationNights} nights · {item.durationDays} days</span></Link>
     <div className="package-body">
       <p className="package-card-destination">{item.destination.name}</p>
-      <h2><Link to={`/packages/${item.slug}`}>{item.title}</Link></h2>
+      <h2><Link to={`/packages/${item.slug}${query}`}>{item.title}</Link></h2>
       <p className="package-description">{item.summary}</p>
       <div className="package-inclusions">{item.includedServices.slice(0, 3).map((service) => <span key={service}>✓ {service}</span>)}</div>
-      <div className="package-card-bottom"><p><small>Per person</small><strong>{formatPrice(item.pricePerPerson)}</strong></p><Link className="package-link" to={`/packages/${item.slug}`}>View details <span aria-hidden="true">→</span></Link></div>
+      <div className="package-card-bottom"><p><small>Per person</small><strong>{formatPrice(item.pricePerPerson)}</strong></p><Link className="package-link" to={`/packages/${item.slug}${query}`}>View details <span aria-hidden="true">→</span></Link></div>
     </div>
   </article>
 }
@@ -29,8 +30,21 @@ export function PackagesPage() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [filters, setFilters] = useState({ destination: searchParams.get('destination') || '', minPrice: '', maxPrice: '', minDuration: '', maxDuration: '' })
+  const [filters, setFilters] = useState({ destination: searchParams.get('destination') || '', minPrice: searchParams.get('minPrice') || '', maxPrice: searchParams.get('maxPrice') || '', minDuration: searchParams.get('minDuration') || '', maxDuration: searchParams.get('maxDuration') || '' })
   const [applied, setApplied] = useState(Object.fromEntries([...searchParams.entries()]))
+  const apiFilters = useMemo(() => packageApiFilters(new URLSearchParams(applied)), [applied])
+  const parsedTrip = bookingPrefill(searchParams)
+  const tripDate = parsedTrip.travelDate
+  const tripTravellers = tripDate && parsedTrip.travellerCount ? String(parsedTrip.travellerCount) : ''
+  const tripQuery = new URLSearchParams(Object.fromEntries([['travelDate', tripDate], ['travellers', tripTravellers]].filter(([, value]) => value)))
+  const packageQueryString = tripQuery.toString()
+  const packageQuery = packageQueryString ? `?${packageQueryString}` : ''
+
+  useEffect(() => {
+    const query = Object.fromEntries(searchParams.entries())
+    setApplied((previous) => Object.keys(previous).length === Object.keys(query).length && Object.entries(query).every(([key, value]) => previous[key] === value) ? previous : query)
+    setFilters({ destination: query.destination || '', minPrice: query.minPrice || '', maxPrice: query.maxPrice || '', minDuration: query.minDuration || '', maxDuration: query.maxDuration || '' })
+  }, [searchParams])
 
   useEffect(() => {
     packagesApi.get('/destinations').then(({ data }) => setDestinations(data.destinations)).catch(() => setError('Destinations could not be loaded. Please try again.'))
@@ -40,21 +54,21 @@ export function PackagesPage() {
     let active = true
     setLoading(true)
     setError('')
-    packagesApi.get('/packages', { params: applied }).then(({ data }) => { if (active) setItems(data.packages) }).catch(() => { if (active) setError('Packages could not be loaded. Check your connection and try again.') }).finally(() => { if (active) setLoading(false) })
+    packagesApi.get('/packages', { params: apiFilters }).then(({ data }) => { if (active) setItems(data.packages) }).catch(() => { if (active) setError('Packages could not be loaded. Check your connection and try again.') }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [applied])
+  }, [apiFilters])
 
   function update(field, value) { setFilters((current) => ({ ...current, [field]: value })) }
   function applyFilters(event) {
     event.preventDefault()
     const next = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== ''))
-    setSearchParams(next)
-    setApplied(next)
+    const trip = Object.fromEntries([['travelDate', tripDate], ['travellers', tripTravellers]].filter(([, value]) => value))
+    setSearchParams({ ...trip, ...next })
   }
   function clearFilters() {
     setFilters({ destination: '', minPrice: '', maxPrice: '', minDuration: '', maxDuration: '' })
-    setSearchParams({})
-    setApplied({})
+    const trip = Object.fromEntries([['travelDate', tripDate], ['travellers', tripTravellers]].filter(([, value]) => value))
+    setSearchParams(trip)
   }
 
   return <main className="min-h-screen bg-canvas">
@@ -66,8 +80,8 @@ export function PackagesPage() {
         <div className="package-filter-pair"><label>Min days<input type="number" min="1" max="30" value={filters.minDuration} onChange={(event) => update('minDuration', event.target.value)} placeholder="Any" /></label><label>Max days<input type="number" min="1" max="30" value={filters.maxDuration} onChange={(event) => update('maxDuration', event.target.value)} placeholder="Any" /></label></div>
         <button className="button-primary w-full justify-center" type="submit">Apply filters</button><button className="package-clear-button" type="button" onClick={clearFilters}>Clear filters</button>
       </form></aside>
-      <section aria-label="Travel packages"><div className="package-results-heading"><h2>Available packages</h2><span>{items.length} {items.length === 1 ? 'journey' : 'journeys'}</span></div>
-        {error && <ErrorMessage>{error}</ErrorMessage>}{loading ? <p role="status" className="package-empty-state">Loading packages…</p> : !error && items.length === 0 ? <p className="package-empty-state">No packages match those filters. Try widening your price or duration range.</p> : <div className="grid gap-6 lg:grid-cols-2">{items.map((item) => <PackageCard key={item.id} item={item} />)}</div>}
+      <section aria-label="Travel packages">{tripDate && <p className="package-trip-context">Your trip: {new Date(`${tripDate}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })} · {tripTravellers || '1'} traveller(s)</p>}<div className="package-results-heading"><h2>Available packages</h2><span>{items.length} {items.length === 1 ? 'journey' : 'journeys'}</span></div>
+        {error && <ErrorMessage>{error}</ErrorMessage>}{loading ? <p role="status" className="package-empty-state">Loading packages…</p> : !error && items.length === 0 ? <p className="package-empty-state">No packages match those filters. Try widening your price or duration range.</p> : <div className="grid gap-6 lg:grid-cols-2">{items.map((item) => <PackageCard key={item.id} item={item} query={packageQuery} />)}</div>}
       </section>
     </div>
   </main>
@@ -75,6 +89,7 @@ export function PackagesPage() {
 
 export function PackageDetailPage() {
   const { slug } = useParams()
+  const [searchParams] = useSearchParams()
   const [item, setItem] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -88,13 +103,14 @@ export function PackageDetailPage() {
 
   if (loading) return <main className="package-empty-state" role="status">Loading package details…</main>
   if (error || !item) return <main className="package-detail-wrap"><ErrorMessage>{error || 'Package not found.'}</ErrorMessage><Link className="package-link" to="/packages">Browse packages</Link></main>
+  const bookingQuery = new URLSearchParams(Object.fromEntries(['travelDate', 'travellers'].map((key) => [key, searchParams.get(key) || '']).filter(([, value]) => value))).toString()
 
   return <main className="package-detail-wrap">
     <Link to="/packages" className="package-back-link">← All packages</Link>
     <div className="package-detail-hero"><img src={item.imageUrl} alt={item.imageAlt} /><div><p className="eyebrow">{item.destination.name} · {item.durationNights} nights / {item.durationDays} days</p><h1>{item.title}</h1><p>{item.summary}</p><strong>{formatPrice(item.pricePerPerson)} <small>per person</small></strong><p className="package-detail-description">{item.description}</p></div></div>
     <div className="package-detail-grid">
       <section className="package-info-panel"><h2>Your day-by-day itinerary</h2><ol className="itinerary-list">{item.itinerary.map((day) => <li key={day.dayNumber}><span className="itinerary-day">DAY {day.dayNumber}</span><h3>{day.title}</h3><p>{day.description}</p><ul>{day.activities.map((activity) => <li key={activity}>{activity}</li>)}</ul></li>)}</ol></section>
-      <aside className="package-side-info"><section className="package-info-panel"><h2>Included</h2><ul className="service-list">{item.includedServices.map((service) => <li key={service}><span aria-hidden="true">✓</span>{service}</li>)}</ul></section><section className="package-info-panel"><h2>Not included</h2><ul className="service-list service-list-muted">{item.excludedServices.map((service) => <li key={service}><span aria-hidden="true">−</span>{service}</li>)}</ul></section><section className="package-price-panel"><small>Package price</small><strong>{formatPrice(item.pricePerPerson)}</strong><span>per person · {item.durationDays} days</span><Link className="button-primary w-full justify-center" to={`/book/${item.slug}`}>Continue to booking</Link></section></aside>
+      <aside className="package-side-info"><section className="package-info-panel"><h2>Included</h2><ul className="service-list">{item.includedServices.map((service) => <li key={service}><span aria-hidden="true">✓</span>{service}</li>)}</ul></section><section className="package-info-panel"><h2>Not included</h2><ul className="service-list service-list-muted">{item.excludedServices.map((service) => <li key={service}><span aria-hidden="true">−</span>{service}</li>)}</ul></section><section className="package-price-panel"><small>Package price</small><strong>{formatPrice(item.pricePerPerson)}</strong><span>per person · {item.durationDays} days</span><Link className="button-primary w-full justify-center" to={`/book/${item.slug}${bookingQuery ? `?${bookingQuery}` : ''}`}>Continue to booking</Link></section></aside>
     </div>
   </main>
 }

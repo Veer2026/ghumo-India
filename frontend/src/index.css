@@ -98,6 +98,7 @@ a { color: inherit; text-decoration: none; }
 .package-clear-button { border: 0; background: transparent; padding: 8px; color: #66778a; font-size: 11px; font-weight: 700; cursor: pointer; }
 .package-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 17px; }
 .package-results-heading > span { color: #8190a0; font-size: 11px; }
+.package-trip-context { margin: 0 0 12px; border-left: 3px solid #f28c28; border-radius: 0 6px 6px 0; background: #fff6ec; padding: 10px 12px; color: #875019; font-size: 10px; }
 .package-image-wrap { display: block; }
 .package-image-wrap .package-duration { right: 13px; bottom: 13px; left: auto; }
 .package-image-wrap img { display: block; }
@@ -476,6 +477,25 @@ a { color: inherit; text-decoration: none; }
 .payment-info-message { border-left: 3px solid #198754; background: #edf8f0; padding: 11px 13px; color: #176a42; font-size: 11px; line-height: 1.6; }
 .booking-pay-link { margin-top: 14px; width: 100%; background: #142b45; color: #fff; }
 .booking-pay-link:hover { background: #bd6715; }
+.contact-page { min-height: 100vh; background: #f5f7fa; padding-bottom: 65px; }
+.contact-layout { display: grid; max-width: 1080px; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: 28px; margin: 39px auto 0; padding-inline: 24px; }
+.contact-intro { padding: 20px 12px; }
+.contact-intro h2 { margin: 9px 0 13px; color: #142b45; font-family: 'Playfair Display', Georgia, serif; font-size: clamp(27px, 4vw, 39px); font-weight: 500; line-height: 1.2; }
+.contact-intro > p:not(.eyebrow) { color: #708094; font-size: 12px; line-height: 1.8; }
+.contact-intro > a { display: inline-block; margin-top: 9px; color: #a96316; font-size: 11px; font-weight: 700; }
+.contact-form-panel h2 { margin: 0 0 7px; color: #142b45; font-size: 17px; }
+.contact-form-panel > p:not(.booking-error):not(.contact-success) { margin: 0; color: #84909d; font-size: 10px; }
+.contact-form { display: grid; gap: 14px; margin-top: 20px; }
+.contact-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.contact-field { display: grid; min-width: 0; gap: 6px; color: #516578; font-size: 10px; font-weight: 700; }
+.contact-field input, .contact-field textarea { width: 100%; border: 1px solid #dfe5eb; border-radius: 6px; background: #fff; padding: 10px 11px; color: #263e55; font: inherit; font-size: 11px; }
+.contact-field input { min-height: 40px; }
+.contact-field input:focus, .contact-field textarea:focus { border-color: #e88b32; outline: 0; box-shadow: 0 0 0 3px rgb(242 140 40 / 13%); }
+.contact-field [aria-invalid='true'] { border-color: #bf3030; }
+.contact-field small { color: #a83232; font-size: 9px; font-weight: 500; }
+.contact-submit { justify-content: center; border: 0; }
+.contact-submit:disabled { cursor: wait; opacity: .65; }
+.contact-success { border-left: 3px solid #198754; background: #edf8f0; padding: 11px 13px; color: #176a42; font-size: 10px; line-height: 1.6; }
 .admin-shell { min-height: 100vh; background: #f4f6f9; color: #23384e; }
 .admin-sidebar { position: fixed; z-index: 5; inset: 0 auto 0 0; display: flex; width: 244px; flex-direction: column; background: #142b45; padding: 25px 15px 16px; color: #fff; }
 .admin-logo { display: flex; align-items: center; gap: 8px; padding: 3px 12px 29px; font-size: 18px; font-weight: 800; letter-spacing: -.05em; }
@@ -585,6 +605,17 @@ a { color: inherit; text-decoration: none; }
 .admin-booking-card-footer > label { display: flex; align-items: center; gap: 9px; color: #718091; font-size: 10px; font-weight: 600; }
 .admin-booking-card-footer select { min-height: 35px; border: 1px solid #dfe5eb; border-radius: 6px; background: #fff; padding: 6px 9px; color: #253c53; font-size: 10px; }
 .admin-booking-card-footer select:disabled { opacity: .6; }
+
+@media (max-width: 760px) {
+  .contact-layout { grid-template-columns: 1fr; gap: 12px; margin-top: 19px; padding-inline: 15px; }
+  .contact-intro { padding: 15px 8px; }
+  .contact-intro h2 { max-width: 460px; }
+}
+
+@media (max-width: 520px) {
+  .contact-field-pair { grid-template-columns: 1fr; }
+  .contact-form-panel { padding: 18px 15px; }
+}
 
 @media (max-width: 760px) {
   .admin-sidebar { position: sticky; z-index: 6; inset: auto; display: block; width: 100%; padding: 10px 12px; }

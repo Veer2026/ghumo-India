@@ -19,6 +19,11 @@ export function assertAuthConfiguration() {
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL must be set before starting the API.')
   }
+  if (process.env.NODE_ENV === 'production' && process.env.DATABASE_SSL !== 'true') {
+    let databaseHost
+    try { databaseHost = new URL(process.env.DATABASE_URL).hostname } catch { throw new Error('DATABASE_URL must be a valid MySQL connection URL.') }
+    if (!['localhost', '127.0.0.1', '::1'].includes(databaseHost)) throw new Error('Set DATABASE_SSL=true for remote production database connections.')
+  }
   if (process.env.NODE_ENV === 'production' && !process.env.FRONTEND_URL) {
     throw new Error('FRONTEND_URL must be set to the trusted browser origin in production.')
   }

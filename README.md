@@ -13,7 +13,7 @@ Travel booking platform for thoughtfully planned journeys across India. The proj
 - **Backend:** Express APIs include authentication, destination/package browsing, booking and payment processing, and Admin-only management APIs under `/api/admin`. Health check: `GET /api/health` at `http://localhost:4000/api/health`.
 - **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. Migrations create users, destinations, packages, day-by-day itineraries, bookings, traveller records, payment attempts, hotels, vehicles, contact enquiries and refunds. Applying migrations and seed data requires a reachable MySQL server and local environment settings.
 - **Authorization:** Public registration always creates a Customer. Admins can create and deactivate Staff accounts from the protected dashboard; public registration rejects role fields. Backend authorization middleware reads the user's current role and active state from MySQL.
-- **Not implemented yet:** Reviews and other planned API/database models remain follow-up work. Live Razorpay payments are deliberately disabled; the server accepts only test-mode Razorpay keys.
+- **Not implemented yet:** Reviews and other planned API/database models remain follow-up work. Staff assigned-booking and trip-status screens are not yet implemented. Refund records can be viewed when Razorpay refund webhooks sync them; refund initiation is not available. Live Razorpay payments are deliberately disabled; the server accepts only test-mode Razorpay keys.
 
 ## Requirements
 
@@ -103,6 +103,8 @@ Razorpay's docs specify server-created Orders, server-side Checkout signature ch
 
 ## Travel package API
 
+The `/contact` page submits enquiries to `POST /api/enquiries`; submissions are validated and rate limited, and Admins can review them in the dashboard.
+
 - `GET /api/destinations` lists active destinations.
 - `GET /api/packages` lists published packages. Optional filters: `destination` (destination slug), `minPrice`, `maxPrice`, `minDuration` and `maxDuration` (days).
 - `GET /api/packages/:slug` returns package detail, ordered itinerary, included and excluded services, and per-person pricing.
@@ -133,6 +135,24 @@ npm.cmd run dev:frontend
 
 Vite runs at <http://localhost:5173>; the API runs at <http://localhost:4000>.
 
+## Production deployment guide
+
+### Prepare the database and backend
+
+1. Create a production MySQL database and a least-privilege application user. Restrict database network access to the API host and enable TLS for remote database connections.
+2. Configure backend environment variables through the deployment platform's secret manager. Set `NODE_ENV=production`, `PORT`, `DATABASE_URL`, `DATABASE_SSL=true`, a newly generated `JWT_SECRET`, and `FRONTEND_URL` to the exact public frontend origin (scheme and host, no path or trailing slash). Require TLS certificate validation in the migration connection URL (for example, `?sslaccept=strict`) and use a trusted CA; runtime MariaDB connections enable TLS when `DATABASE_SSL=true`. Keep `COOKIE_SAME_SITE=lax` when frontend/API are same-site. Set it to `none` only for a genuinely cross-site frontend/API pair served over HTTPS. Set `TRUST_PROXY_HOPS` to the exact number of trusted reverse proxies in front of Express; use `1` for one proxy. Never set this to a guess or trust arbitrary forwarded headers.
+3. Set Razorpay test keys and `RAZORPAY_MODE=test` only while validating checkout. This repository intentionally refuses live Razorpay keys; do not collect live payments until the live-key guard, webhook configuration and end-to-end release checks have been separately reviewed.
+4. Install the locked backend dependencies with `npm ci`, then run `npm run db:generate` and `npm run db:deploy`. Run `npm run db:seed` only if you want the sample Ayodhya destination/packages in that environment.
+5. Start the API with `npm start` under a process manager/container. Terminate TLS at a managed reverse proxy, forward `/api` to Express, configure the health check at `/api/health`, and monitor application/database errors. Avoid logging passwords, cookies, payment secrets or full personal records.
+
+### Build and serve the frontend
+
+1. Install frontend dependencies with `npm ci` and run `npm run build`. Publish `frontend/dist` to static hosting with SPA fallback to `index.html` for paths such as `/admin` and `/packages/:slug`.
+2. Keep API requests same-origin under `/api`, or configure the API CORS origin to exactly match the frontend origin and allow credentialed requests. The browser session cookie is HTTP-only and Secure in production.
+3. Use HTTPS for both frontend and API, store secrets outside Git, enable database backups and restore checks, and test customer/admin flows in staging before release. This app has no SSR; page title and description are static HTML metadata.
+
+Production migrations use `npm run db:deploy` (`prisma migrate deploy`); local development uses `npm run db:migrate` (`prisma migrate dev`).
+
 ## Build and security checks
 
 Run the frontend production build from the repository root:
@@ -155,11 +175,14 @@ Check backend dependencies:
 npm.cmd audit
 ```
 
-Run backend auth checks (they use a mock Prisma client and do not need MySQL):
+Run frontend trip-search tests and all backend automated tests (they use mock clients and do not need MySQL or Razorpay credentials):
 
 ```powershell
-npm.cmd test
+npm.cmd run test:frontend
+npm.cmd run test:backend
 ```
+
+These tests do not replace an integration run against a disposable MySQL database or Razorpay Test Mode. The backend also sets `nosniff`, frame-denial and referrer-policy headers; configure equivalent security headers and an appropriate Content Security Policy on the frontend static host.
 
 ## GitHub workflow
 
