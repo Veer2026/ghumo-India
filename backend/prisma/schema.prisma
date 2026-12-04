@@ -18,6 +18,7 @@ model User {
   email        String   @unique
   passwordHash String
   role         UserRole @default(CUSTOMER)
+  isActive     Boolean  @default(true)
   phone        String?  @unique
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -31,6 +32,7 @@ model Destination {
   summary   String    @db.VarChar(500)
   isActive  Boolean   @default(true)
   packages  Package[]
+  hotels    Hotel[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
@@ -173,9 +175,77 @@ model Payment {
   capturedAt         DateTime?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
+  refunds            Refund[]
 
   @@index([bookingId, createdAt])
   @@index([bookingId, status])
+}
+
+model Hotel {
+  id            String      @id @default(cuid())
+  destinationId String
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  name          String
+  category      String      @db.VarChar(40)
+  address       String      @db.VarChar(500)
+  contactPhone  String?     @db.VarChar(24)
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  @@index([destinationId, isActive])
+}
+
+model Vehicle {
+  id               String   @id @default(cuid())
+  name             String
+  registration     String   @unique @db.VarChar(24)
+  type             String   @db.VarChar(40)
+  seats            Int
+  driverName       String   @db.VarChar(120)
+  driverPhone      String   @db.VarChar(24)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  @@index([isActive, type])
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+model ContactEnquiry {
+  id        String        @id @default(cuid())
+  name      String        @db.VarChar(100)
+  email     String        @db.VarChar(254)
+  phone     String?       @db.VarChar(24)
+  subject   String        @db.VarChar(160)
+  message   String        @db.Text
+  status    EnquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  @@index([status, createdAt])
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+model Refund {
+  id               String       @id @default(cuid())
+  paymentId        String
+  payment          Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  providerRefundId String?      @unique @db.VarChar(80)
+  amount           Decimal      @db.Decimal(12, 2)
+  currency         String       @db.VarChar(3)
+  status           RefundStatus @default(PENDING)
+  reason           String       @db.VarChar(255)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  @@index([paymentId, createdAt])
 }
 
 model PaymentWebhookEvent {

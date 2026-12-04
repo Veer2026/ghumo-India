@@ -21,6 +21,7 @@ function makeTestState() {
     },
     payments: [],
     webhookEvents: [],
+    refunds: [],
   }
   const prisma = {
     state,
@@ -51,7 +52,7 @@ function makeTestState() {
         }
         return state.payments.filter((item) => item.bookingId === where.bookingId && where.status.in.includes(item.status)).sort((a, b) => b.createdAt - a.createdAt)[0] ?? null
       },
-      async findUnique({ where }) { return state.payments.find((item) => item.id === where.id || item.providerOrderId === where.providerOrderId) ?? null },
+      async findUnique({ where }) { return state.payments.find((item) => item.id === where.id || item.providerOrderId === where.providerOrderId || item.providerPaymentId === where.providerPaymentId) ?? null },
       async update({ where, data }) {
         const payment = state.payments.find((item) => item.id === where.id)
         if (!payment) throw new Error('Payment record not found')
@@ -69,6 +70,14 @@ function makeTestState() {
     paymentWebhookEvent: {
       async findUnique({ where }) { return state.webhookEvents.find((item) => item.eventId === where.eventId) ?? null },
       async create({ data }) { state.webhookEvents.push(data); return data },
+    },
+    refund: {
+      async upsert({ where, create, update }) {
+        const existing = state.refunds.find((item) => item.providerRefundId === where.providerRefundId)
+        if (existing) Object.assign(existing, update)
+        else state.refunds.push(create)
+        return existing ?? create
+      },
     },
   }
   return prisma
@@ -180,6 +189,20 @@ test('verified webhooks use the raw body, reject forged signatures, and deduplic
   const duplicate = await fetch(`${baseUrl}/api/payments/webhook`, { method: 'POST', headers, body })
   assert.equal(duplicate.status, 204)
   assert.equal(prisma.state.webhookEvents.length, 1)
+})
+
+test('verified Razorpay refund webhooks sync refund status for the Admin dashboard', async (t) => {
+  const prisma = makeTestState()
+  const baseUrl = await startApp(createApp({ prisma, razorpay: makeGateway() }), t)
+  prisma.state.payments.push({ id: 'attempt-refund', bookingId: 'booking-1', providerOrderId: 'order_paid', providerPaymentId: 'pay_paid', amount: '12999.00', currency: 'INR', status: 'CAPTURED' })
+  const body = JSON.stringify({ event: 'refund.processed', payload: { refund: { entity: { id: 'rfnd_test_1', payment_id: 'pay_paid', amount: 250000, status: 'processed', notes: { reason: 'Customer request' } } } } })
+  const headers = { 'content-type': 'application/json', 'X-Razorpay-Event-Id': 'evt_refund_1', 'X-Razorpay-Signature': sign(body, process.env.RAZORPAY_WEBHOOK_SECRET) }
+  const response = await fetch(`${baseUrl}/api/payments/webhook`, { method: 'POST', headers, body })
+  assert.equal(response.status, 204)
+  assert.equal(prisma.state.refunds.length, 1)
+  assert.equal(prisma.state.refunds[0].providerRefundId, 'rfnd_test_1')
+  assert.equal(prisma.state.refunds[0].amount.toFixed(2), '2500.00')
+  assert.equal(prisma.state.refunds[0].status, 'PROCESSED')
 })
 
 test('server-verified failures allow a new payment-order retry without marking the booking paid', async (t) => {

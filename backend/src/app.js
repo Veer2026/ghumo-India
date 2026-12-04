@@ -7,6 +7,7 @@ import { createPackageRouter } from './packages/routes.js'
 import { createAdminBookingRouter, createBookingRouter } from './bookings/routes.js'
 import { createPaymentRouter } from './payments/routes.js'
 import { createRazorpayClient } from './payments/razorpay.js'
+import { createAdminRouter, createEnquiryRouter } from './admin/routes.js'
 
 export function createApp({ prisma, razorpay } = {}) {
   const app = express()
@@ -32,6 +33,8 @@ export function createApp({ prisma, razorpay } = {}) {
   app.use('/api', createPackageRouter())
   app.use('/api/bookings', createBookingRouter())
   app.use('/api/admin/bookings', createAdminBookingRouter())
+  app.use('/api/admin', createAdminRouter())
+  app.use('/api/enquiries', createEnquiryRouter())
   app.use('/api/payments', createPaymentRouter())
   app.use((request, response) => response.status(404).json({ error: `Route not found: ${request.method} ${request.path}` }))
   app.use((error, _request, response, _next) => {

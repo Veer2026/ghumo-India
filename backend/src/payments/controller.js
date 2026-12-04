@@ -214,12 +214,32 @@ export async function receiveWebhook(request, response, next) {
   const eventId = request.get('X-Razorpay-Event-Id')
   if (!eventId || eventId.length > 120) return response.status(400).json({ error: 'Webhook event identifier is missing or invalid.' })
   const eventType = request.body?.event
-  if (!['payment.authorized', 'payment.captured', 'payment.failed'].includes(eventType)) return response.status(204).end()
+  const paymentEvents = ['payment.authorized', 'payment.captured', 'payment.failed']
+  const refundEvents = ['refund.processed', 'refund.failed']
+  if (![...paymentEvents, ...refundEvents].includes(eventType)) return response.status(204).end()
   const gatewayPayment = request.body?.payload?.payment?.entity
-  if (!gatewayPayment?.id || !gatewayPayment?.order_id) return response.status(400).json({ error: 'Webhook payment details are incomplete.' })
+  const gatewayRefund = request.body?.payload?.refund?.entity
+  if (paymentEvents.includes(eventType) && (!gatewayPayment?.id || !gatewayPayment?.order_id)) return response.status(400).json({ error: 'Webhook payment details are incomplete.' })
+  if (refundEvents.includes(eventType) && (!gatewayRefund?.id || !gatewayRefund?.payment_id || !Number.isInteger(gatewayRefund?.amount) || gatewayRefund.amount <= 0)) return response.status(400).json({ error: 'Webhook refund details are incomplete.' })
 
   try {
     const prisma = request.app.locals.prisma
+    if (refundEvents.includes(eventType)) {
+      const payment = await prisma.payment.findUnique({ where: { providerPaymentId: gatewayRefund.payment_id } })
+      if (!payment || payment.status !== 'CAPTURED') return response.status(503).json({ error: 'Captured payment is not ready for refund event processing. Retry delivery.' })
+      const refundStatus = gatewayRefund.status === 'processed' ? 'PROCESSED' : gatewayRefund.status === 'failed' ? 'FAILED' : 'PENDING'
+      await prisma.$transaction(async (tx) => {
+        const duplicate = await tx.paymentWebhookEvent.findUnique({ where: { eventId } })
+        if (duplicate) return
+        await tx.paymentWebhookEvent.create({ data: { eventId, eventType } })
+        await tx.refund.upsert({
+          where: { providerRefundId: gatewayRefund.id },
+          create: { paymentId: payment.id, providerRefundId: gatewayRefund.id, amount: new Prisma.Decimal(gatewayRefund.amount).div(100).toDecimalPlaces(2), currency: payment.currency, status: refundStatus, reason: gatewayRefund.notes?.reason || `Razorpay refund ${refundStatus.toLowerCase()}` },
+          update: { status: refundStatus },
+        })
+      })
+      return response.status(204).end()
+    }
     const payment = await prisma.payment.findUnique({ where: { providerOrderId: gatewayPayment.order_id } })
     if (!payment) return response.status(503).json({ error: 'Payment order is not ready for webhook processing. Retry delivery.' })
     if (!matchesPayment(payment, gatewayPayment)) return response.status(400).json({ error: 'Webhook payment does not match its stored order.' })

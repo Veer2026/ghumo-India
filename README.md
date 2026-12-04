@@ -9,10 +9,11 @@ Travel booking platform for thoughtfully planned journeys across India. The proj
 - **Authentication:** Customer registration and login use bcrypt password hashes and JWTs in HTTP-only cookies. The frontend includes sign-in, registration and role-protected account routes.
 - **Sample content:** The Ayodhya destination and three starter packages are inserted by the Prisma seed script. Future destination cards and homepage testimonials remain illustrative and are kept in `frontend/src/data/sampleHomeData.js`. Varanasi, Jaipur and Kerala are marked as coming soon.
 - **Ayodhya imagery:** The homepage hero, Ayodhya destination card, package cards and authentication panels use the supplied local images in `frontend/public/images`.
-- **Backend:** Express APIs include authentication, destination/package browsing and Admin-only package management. Health check: `GET /api/health` at `http://localhost:4000/api/health`.
-- **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. Migrations create users, destinations, packages, day-by-day itineraries, bookings and traveller records. Applying migrations and seed data requires a reachable MySQL server and local environment settings.
-- **Authorization:** Public registration always creates a Customer. Admin and Staff roles must be assigned through trusted server-side provisioning; the public registration API rejects role fields. Backend authorization middleware reads the user's current role from MySQL.
-- **Not implemented yet:** Hotel/vehicle inventory, reviews, enquiries and other planned API/database models remain follow-up work. Live Razorpay payments are deliberately disabled; the server accepts only test-mode Razorpay keys.
+- **Admin dashboard:** Admin-only dashboard reads verified revenue from captured Payment rows and provides searchable, filterable, paginated customer, destination, hotel, vehicle/driver, staff, booking, payment/refund and enquiry views. Admins can manage destinations, hotels, vehicles/drivers and staff access; package management is available at `/admin/packages`. Public contact enquiries are validated and rate limited.
+- **Backend:** Express APIs include authentication, destination/package browsing, booking and payment processing, and Admin-only management APIs under `/api/admin`. Health check: `GET /api/health` at `http://localhost:4000/api/health`.
+- **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. Migrations create users, destinations, packages, day-by-day itineraries, bookings, traveller records, payment attempts, hotels, vehicles, contact enquiries and refunds. Applying migrations and seed data requires a reachable MySQL server and local environment settings.
+- **Authorization:** Public registration always creates a Customer. Admins can create and deactivate Staff accounts from the protected dashboard; public registration rejects role fields. Backend authorization middleware reads the user's current role and active state from MySQL.
+- **Not implemented yet:** Reviews and other planned API/database models remain follow-up work. Live Razorpay payments are deliberately disabled; the server accepts only test-mode Razorpay keys.
 
 ## Requirements
 
@@ -84,9 +85,9 @@ Payment API endpoints:
 - `POST /api/payments/orders` creates or reuses an order for the authenticated customer's confirmed booking.
 - `POST /api/payments/verify` validates the Checkout signature using the server-stored order, fetches the payment from Razorpay, and marks a booking paid only if its amount/currency match and Razorpay reports it captured.
 - `POST /api/payments/failure` fetches the payment server-side before recording a failed attempt; a new order can then be created for retry.
-- `POST /api/payments/webhook` verifies `X-Razorpay-Signature` against the original raw request bytes and deduplicates events using `X-Razorpay-Event-Id`.
+- `POST /api/payments/webhook` verifies `X-Razorpay-Signature` against the original raw request bytes and deduplicates events using `X-Razorpay-Event-Id`. Captured payment events update booking payment status; `refund.processed` and `refund.failed` events sync refund rows for the Admin dashboard.
 
-Configure Razorpay Test Mode webhooks for `payment.authorized`, `payment.captured` and `payment.failed`, using `https://<your-public-test-host>/api/payments/webhook` and the same webhook secret as `RAZORPAY_WEBHOOK_SECRET`. Razorpay cannot deliver webhooks to a bare localhost URL, so exercise webhook delivery on a public test/staging host; the signature, callback and state handling also have automated local tests. The endpoint handles retries and out-of-order events without allowing a failure/authorization event to downgrade a captured payment.
+Configure Razorpay Test Mode webhooks for `payment.authorized`, `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`, using `https://<your-public-test-host>/api/payments/webhook` and the same webhook secret as `RAZORPAY_WEBHOOK_SECRET`. Razorpay cannot deliver webhooks to a bare localhost URL, so exercise webhook delivery on a public test/staging host; the signature, callback and state handling also have automated local tests. The endpoint handles retries and out-of-order events without allowing a failure/authorization event to downgrade a captured payment.
 
 ### Complete test process before considering live payments
 

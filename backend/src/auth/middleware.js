@@ -12,10 +12,11 @@ export async function requireAuth(request, response, next) {
 
     const user = await request.app.locals.prisma.user.findUnique({
       where: { id: claims.sub },
-      select: { id: true, name: true, email: true, phone: true, role: true, createdAt: true },
+      select: { id: true, name: true, email: true, phone: true, role: true, isActive: true, createdAt: true },
     })
 
     if (!user) return response.status(401).json({ error: 'Your session is no longer valid. Please sign in again.' })
+    if (user.isActive === false) return response.status(401).json({ error: 'This account has been deactivated. Contact an administrator.' })
     request.user = user
     return next()
   } catch (error) {

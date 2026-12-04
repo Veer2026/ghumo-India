@@ -6,6 +6,7 @@ import { Route, Routes } from 'react-router-dom'
 import { AdminPackagesPage, PackageDetailPage, PackagesPage } from './packages/PackagesPages.jsx'
 import { AdminBookingsPage, BookingPage, CustomerBookingsPage } from './bookings/BookingPages.jsx'
 import PaymentPage from './payments/PaymentPage.jsx'
+import AdminDashboard from './admin/AdminDashboard.jsx'
 
 export default function App() {
   return <AuthProvider>
@@ -20,7 +21,7 @@ export default function App() {
       <Route path="/account" element={<ProtectedRoute allowedRoles={['CUSTOMER']}><AccountPage role="CUSTOMER" /></ProtectedRoute>} />
       <Route path="/account/bookings" element={<ProtectedRoute allowedRoles={['CUSTOMER']}><CustomerBookingsPage /></ProtectedRoute>} />
       <Route path="/account/bookings/:reference" element={<ProtectedRoute allowedRoles={['CUSTOMER']}><CustomerBookingsPage /></ProtectedRoute>} />
-      <Route path="/admin" element={<ProtectedRoute allowedRoles={['ADMIN']}><AccountPage role="ADMIN" /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
       <Route path="/admin/packages" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminPackagesPage /></ProtectedRoute>} />
       <Route path="/admin/bookings" element={<ProtectedRoute allowedRoles={['ADMIN']}><AdminBookingsPage /></ProtectedRoute>} />
       <Route path="/staff" element={<ProtectedRoute allowedRoles={['STAFF']}><AccountPage role="STAFF" /></ProtectedRoute>} />

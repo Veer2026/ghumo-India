@@ -129,9 +129,23 @@ export async function getCustomerBooking(request, response, next) {
 }
 
 export async function listAdminBookings(request, response, next) {
+  const page = Number(request.query.page ?? 1)
+  const pageSize = Number(request.query.pageSize ?? 10)
+  const search = String(request.query.search ?? '').trim().slice(0, 120)
+  const validStatuses = ['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED']
+  const validPaymentStatuses = ['UNPAID', 'PENDING', 'PAID', 'FAILED']
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) return response.status(400).json({ error: 'Invalid pagination values.' })
+  const where = {
+    ...(validStatuses.includes(request.query.status) ? { status: request.query.status } : {}),
+    ...(validPaymentStatuses.includes(request.query.paymentStatus) ? { paymentStatus: request.query.paymentStatus } : {}),
+    ...(search ? { OR: [{ reference: { contains: search } }, { packageTitle: { contains: search } }, { user: { name: { contains: search } } }, { user: { email: { contains: search } } }] } : {}),
+  }
   try {
-    const bookings = await request.app.locals.prisma.booking.findMany({ orderBy: [{ travelDate: 'asc' }, { createdAt: 'desc' }], select: bookingSelect })
-    return response.json({ bookings })
+    const [bookings, total] = await Promise.all([
+      request.app.locals.prisma.booking.findMany({ where, orderBy: [{ travelDate: 'asc' }, { createdAt: 'desc' }], skip: (page - 1) * pageSize, take: pageSize, select: { ...bookingSelect, user: { select: { name: true, email: true } } } }),
+      request.app.locals.prisma.booking.count({ where }),
+    ])
+    return response.json({ bookings, pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) } })
   } catch (error) { return next(error) }
 }
 
