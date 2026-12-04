@@ -5,14 +5,14 @@ Travel booking platform for thoughtfully planned journeys across India. The proj
 ## Current project status
 
 - **Frontend:** React, Vite, Tailwind CSS, React Router and Axios are configured. The homepage and package catalogue read live package data from the API. Customers can filter packages, see itinerary and inclusions/exclusions, while protected Admin screens manage packages.
-- **Bookings:** Signed-in customers can book a package with a travel date, traveller details, hotel preference and arrival/transfer requests. The API snapshots server-side package pricing, creates a unique reference, prevents duplicate submits with an idempotency key, supports customer booking history and Admin trip-status updates, and keeps payment status `UNPAID` until a future payment-verification flow is implemented.
+- **Bookings and payments:** Signed-in customers can book a package, pay through Razorpay Standard Checkout in test mode, retry verified failures, and view booking/payment history. Orders and payment attempts are persisted. Booking payment status becomes `PAID` only after server signature and captured-status verification or a valid captured-payment webhook.
 - **Authentication:** Customer registration and login use bcrypt password hashes and JWTs in HTTP-only cookies. The frontend includes sign-in, registration and role-protected account routes.
 - **Sample content:** The Ayodhya destination and three starter packages are inserted by the Prisma seed script. Future destination cards and homepage testimonials remain illustrative and are kept in `frontend/src/data/sampleHomeData.js`. Varanasi, Jaipur and Kerala are marked as coming soon.
 - **Ayodhya imagery:** The homepage hero, Ayodhya destination card, package cards and authentication panels use the supplied local images in `frontend/public/images`.
 - **Backend:** Express APIs include authentication, destination/package browsing and Admin-only package management. Health check: `GET /api/health` at `http://localhost:4000/api/health`.
 - **Database:** Prisma 7 is configured for MySQL through its MariaDB driver adapter. Migrations create users, destinations, packages, day-by-day itineraries, bookings and traveller records. Applying migrations and seed data requires a reachable MySQL server and local environment settings.
 - **Authorization:** Public registration always creates a Customer. Admin and Staff roles must be assigned through trusted server-side provisioning; the public registration API rejects role fields. Backend authorization middleware reads the user's current role from MySQL.
-- **Not implemented yet:** Booking/payment flows and the remaining API/database models are planned follow-up work. No payment success is simulated.
+- **Not implemented yet:** Hotel/vehicle inventory, reviews, enquiries and other planned API/database models remain follow-up work. Live Razorpay payments are deliberately disabled; the server accepts only test-mode Razorpay keys.
 
 ## Requirements
 
@@ -65,6 +65,40 @@ npm.cmd run db:seed
 ```
 
 Prisma Client generation does not require the database to be running. Migration and seeding do. Seeding is safe to rerun and updates the three starter Ayodhya packages by slug.
+
+## Razorpay test-mode configuration
+
+The integration refuses live keys. In the Razorpay Dashboard, switch to **Test Mode** and create test API keys. Keep the key ID, key secret and webhook secret only in `backend/.env`:
+
+```dotenv
+RAZORPAY_MODE=test
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=your_test_key_secret
+RAZORPAY_WEBHOOK_SECRET=your_test_webhook_secret
+```
+
+The key ID is the only Razorpay credential returned to the browser; the API secret and webhook secret are used only by Express. Never commit `.env` or place either secret in React variables.
+
+Payment API endpoints:
+
+- `POST /api/payments/orders` creates or reuses an order for the authenticated customer's confirmed booking.
+- `POST /api/payments/verify` validates the Checkout signature using the server-stored order, fetches the payment from Razorpay, and marks a booking paid only if its amount/currency match and Razorpay reports it captured.
+- `POST /api/payments/failure` fetches the payment server-side before recording a failed attempt; a new order can then be created for retry.
+- `POST /api/payments/webhook` verifies `X-Razorpay-Signature` against the original raw request bytes and deduplicates events using `X-Razorpay-Event-Id`.
+
+Configure Razorpay Test Mode webhooks for `payment.authorized`, `payment.captured` and `payment.failed`, using `https://<your-public-test-host>/api/payments/webhook` and the same webhook secret as `RAZORPAY_WEBHOOK_SECRET`. Razorpay cannot deliver webhooks to a bare localhost URL, so exercise webhook delivery on a public test/staging host; the signature, callback and state handling also have automated local tests. The endpoint handles retries and out-of-order events without allowing a failure/authorization event to downgrade a captured payment.
+
+### Complete test process before considering live payments
+
+1. Apply database migrations and seed packages. Configure only Razorpay Test Mode keys in the private backend `.env`, then start both apps.
+2. Register/sign in as a Customer, open an available package, create a booking and confirm its initial payment state is **Unpaid**.
+3. Choose **Pay securely with Razorpay**. Confirm an order is created server-side for the booking total, then complete a test success payment in Checkout using Razorpay's current test instruments. Verify that the server callback and/or captured webhook updates the Payment row with order/payment IDs and sets the booking to **Paid** only after capture.
+4. Repeat with Checkout's failure path. Confirm the payment attempt is **Failed**, the booking is not paid, and **Retry payment** creates a separate order/attempt. Close Checkout without paying and verify the booking remains unpaid/pending.
+5. In the Test Mode dashboard, send test webhooks and verify signature acceptance. Re-send the same event ID (it must not process twice); change one byte or use a wrong secret (it must be rejected). Confirm `payment.authorized` alone does not mark paid and `payment.captured` does.
+6. Test invalid Checkout signatures, wrong order IDs, amount/currency mismatch, cross-customer access, duplicate callbacks and concurrent order requests. Confirm none can mark a booking paid.
+7. Review Razorpay's Test Mode payment records and Ghumo India's persisted Payment/Booking records. Then complete the application's automated frontend build, backend tests and a separate staging webhook run before any live-payment release.
+
+Razorpay's docs specify server-created Orders, server-side Checkout signature checks and captured status verification. They also require validating webhook signatures against the raw request body and describe duplicate/out-of-order webhook delivery. See the [Standard Checkout integration guide](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/), [Create an Order API](https://razorpay.com/docs/api/orders/create/) and [webhook validation guide](https://razorpay.com/docs/webhooks/validate-test/).
 
 ## Travel package API
 

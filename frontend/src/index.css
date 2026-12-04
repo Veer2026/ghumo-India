@@ -467,6 +467,15 @@ a { color: inherit; text-decoration: none; }
 .booking-empty-history p { color: #718091; font-size: 12px; }
 .booking-empty-history .booking-primary-button { margin-top: 8px; }
 .booking-page .package-back-link { margin-bottom: 17px; }
+.payment-summary-panel { max-width: 620px; margin: 0 auto; }
+.payment-summary-panel > h2 { margin-top: 22px; font-size: 30px; }
+.payment-summary-panel > p { color: #718091; font-size: 12px; line-height: 1.7; }
+.payment-submit-button { width: 100%; margin-top: 17px; border: 0; }
+.payment-submit-button:disabled { cursor: wait; opacity: .65; }
+.payment-security-note { margin-top: 12px; font-size: 10px !important; }
+.payment-info-message { border-left: 3px solid #198754; background: #edf8f0; padding: 11px 13px; color: #176a42; font-size: 11px; line-height: 1.6; }
+.booking-pay-link { margin-top: 14px; width: 100%; background: #142b45; color: #fff; }
+.booking-pay-link:hover { background: #bd6715; }
 .admin-booking-list { display: grid; gap: 13px; }
 .admin-booking-card { border: 1px solid #e6ebef; border-radius: 10px; background: #fff; padding: 19px; }
 .admin-booking-card-heading { display: flex; justify-content: space-between; gap: 16px; }
